@@ -3,8 +3,15 @@
  * 把每一步的「期望值 / 实测值」写进 docs/checks/*.md（固定字段表格），
  * 并把原始数据另存 docs/checks/*.json。所有数字都来自这一次真实执行。
  *
- * 前置：npm run build && npm run preview（预览端口 4195）
- * 用法：npm run evidence
+ * 前置（生产构建与证据构建各起一个预览，证据构建在 4195，生产构建在 4196）：
+ *   npm run build && npm run preview            # 4195，生产构建
+ *   npm run build:evidence && npm run preview:evidence   # 4195，evidence 构建
+ * 本脚本从一份 dist 里只能看到一个模式，因此用 PROD_URL 指向生产构建的预览：
+ *   PROD_URL=http://localhost:4196 BASE_URL=http://localhost:4195 node scripts/evidence.mjs
+ *
+ * 采集口径：只读 window.__kbProbe（evidence 构建独有的快照），脚本先在一个**生产构建**
+ * 的页面上断言 window.__kbProbe / window.__kbCalls / window.__kbLastPayload 三者均为
+ * undefined（打印 PROBE_ABSENT_IN_PRODUCTION_BUILD=true），再对 evidence 构建跑全部 52 条。
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -12,6 +19,7 @@ import { chromium } from "playwright";
 
 const PORT = Number(process.env.PREVIEW_PORT ?? 4195);
 const BASE_URL = process.env.BASE_URL ?? `http://localhost:${PORT}`;
+const PROD_URL = process.env.PROD_URL ?? "";
 const ROUTE = "/kb/admin/gaps";
 const CHECK_DIR = path.resolve("docs", "checks");
 const viewport = { width: 1440, height: 1080 };
@@ -24,7 +32,8 @@ const browser = await chromium.launch();
 const browserVersion = browser.version();
 
 const acRows = { ac1: [], ac2: [], ac3: [], ac4: [] };
-const raw = { route: ROUTE, viewport, deviceScaleFactor, browserVersion, at: startedAt.toISOString(), scenarios: {} };
+const raw = { route: ROUTE, viewport, deviceScaleFactor, browserVersion, at: startedAt.toISOString(), prodProbe: {}, scenarios: {} };
+let allPass = true;
 
 const row = (ac, item, expect, actual) => ({
   ac,
@@ -45,14 +54,40 @@ async function open() {
   return { page, consoleErrors };
 }
 
-const callsOf = (page) => page.evaluate(() => ({ ...(window.__kbCalls ?? {}) }));
-const lastPayloadOf = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__kbLastPayload ?? {})));
+const callsOf = (page) => page.evaluate(() => ({ ...(window.__kbProbe?.calls ?? {}) }));
+const lastPayloadOf = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__kbProbe?.lastPayload ?? {})));
 /** 对 disabled 按钮强行派发 click：用来证明「UI 灰掉」之外还有处理器早退与客户端闸门。 */
 const forceClick = (page, testid) =>
   page.evaluate((id) => {
     const el = document.querySelector(`[data-testid="${id}"]`);
     if (el) el.click();
   }, testid);
+
+// ============ 0：生产构建不挂任何 window 钩子（反向断言） ============
+{
+  if (!PROD_URL) {
+    console.log("PROBE_ABSENT_IN_PRODUCTION_BUILD=false reason=PROD_URL_NOT_SET");
+    raw.prodProbe = { url: null, checked: false, reason: "PROD_URL_NOT_SET", ok: false };
+    allPass = false;
+  } else {
+    const page = await browser.newPage({ viewport, deviceScaleFactor });
+    await page.goto(PROD_URL + ROUTE, { waitUntil: "networkidle" });
+    await page.waitForSelector('[data-testid="gap-table"]', { timeout: 20000 });
+    const seen = await page.evaluate(() => ({
+      probe: typeof window.__kbProbe,
+      legacyCalls: typeof window.__kbCalls,
+      legacyPayload: typeof window.__kbLastPayload,
+      kbKeys: Object.keys(window).filter((k) => k.startsWith("__kb")),
+      rows: document.querySelectorAll('[data-testid^="gap-row-"]').length,
+    }));
+    const ok = seen.probe === "undefined" && seen.legacyCalls === "undefined" && seen.legacyPayload === "undefined" && seen.kbKeys.length === 0;
+    if (!ok) allPass = false;
+    raw.prodProbe = { url: PROD_URL, checked: true, ...seen, ok };
+    console.log("PROBE_ABSENT_IN_PRODUCTION_BUILD=" + ok);
+    console.log(`PROD_PROBE window.__kbProbe=${seen.probe} window.__kbCalls=${seen.legacyCalls} __kb* keys=[${seen.kbKeys.join(",")}] rows=${seen.rows}`);
+    await page.close();
+  }
+}
 
 // ============ AC1：两个页签 ============
 {
@@ -133,7 +168,7 @@ const forceClick = (page, testid) =>
   acRows.ac2.push(row("AC2", "填有效原因后按钮 enabled", false, filled.disabled));
   acRows.ac2.push(row("AC2", "字数计数控件", "12/200", filled.count));
   await page.click('[data-testid="dismiss-confirm"]');
-  await page.waitForFunction(() => window.__kbCalls?.dismissGap === 1, undefined, { timeout: 5000 });
+  await page.waitForFunction(() => window.__kbProbe?.calls?.dismissGap === 1, undefined, { timeout: 5000 });
   const payload = await lastPayloadOf(page);
   const statusText = await page.evaluate(() => (document.querySelector('[data-testid="gap-status-GAP-1001"]')?.textContent ?? "").trim());
   acRows.ac2.push(row("AC2", "有效提交后 dismissGap 调用次数", 1, (await callsOf(page)).dismissGap));
@@ -188,7 +223,7 @@ const forceClick = (page, testid) =>
   acRows.ac3.push(row("AC3", "选中 2 篇后的已选文案", "已选 2 篇", picked.selectedText));
   acRows.ac3.push(row("AC3", "选中 2 篇后按钮 enabled", false, picked.disabled));
   await page.click('[data-testid="resolve-confirm"]');
-  await page.waitForFunction(() => window.__kbCalls?.resolveGap === 1, undefined, { timeout: 5000 });
+  await page.waitForFunction(() => window.__kbProbe?.calls?.resolveGap === 1, undefined, { timeout: 5000 });
   const payload = await lastPayloadOf(page);
   const docIds = payload.resolve?.linked_doc_id ?? [];
   acRows.ac3.push(row("AC3", "提交后 resolveGap 调用次数", 1, (await callsOf(page)).resolveGap));
@@ -286,7 +321,6 @@ const acEvidence = {
   ac4: "docs/screenshots/gap-tab.png",
 };
 
-let allPass = true;
 for (const key of ["ac1", "ac2", "ac3", "ac4"]) {
   const rows = acRows[key];
   const failed = rows.filter((r) => !r.pass);

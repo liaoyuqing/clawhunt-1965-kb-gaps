@@ -34,9 +34,18 @@ npm run preview    # 预览服务器，端口 4195
 ```
 dist/index.html                   0.42 kB │ gzip:  0.31 kB
 dist/assets/index-*.css           7.36 kB │ gzip:  2.08 kB
-dist/assets/index-*.js          210.59 kB │ gzip: 68.33 kB
-✓ built in 1.12s
+dist/assets/index-*.js          210.04 kB │ gzip: 68.14 kB
+✓ built in 1.01s
 ```
+
+**证据构建。** 验收脚本要读「点了之后到底发了几次请求」，但生产包不该挂任何 `window` 钩子，所以把采集能力放进独立的构建模式：
+
+```bash
+npm run build:evidence    # tsc --noEmit && vite build --mode evidence，产物仍在 dist/
+npm run preview:evidence  # 预览证据构建，端口 4195
+```
+
+`PROBE_ENABLED = import.meta.env.MODE === "evidence"` 在生产构建里是编译期常量 `false`，探针模块整个被 tree-shaking 摇掉；实测生产包 grep 不到 `__kbProbe` / `__kbCalls` / `__kbLastPayload` 任何一个字符串，体积也比证据构建小 1.07 kB（210.04 kB vs 211.11 kB）。
 
 ## 测试
 
@@ -45,11 +54,11 @@ npm test           # vitest run，单元 + 组件测试
 npm run typecheck  # 只跑 tsc --noEmit
 ```
 
-7 个测试文件、36 条用例，全部通过时的末行：
+8 个测试文件、42 条用例，全部通过时的末行：
 
 ```
- Test Files  7 passed (7)
-      Tests  36 passed (36)
+ Test Files  8 passed (8)
+      Tests  42 passed (42)
 ```
 
 ### 测试文件与覆盖点
@@ -63,19 +72,31 @@ npm run typecheck  # 只跑 tsc --noEmit
 | `tests/filter-state.spec.tsx` | 筛选：状态/类别、两页签互不影响、清除筛选 |
 | `tests/correction-adopt-reject.spec.tsx` | 纠错：采纳、驳回原因必填、终态行 0 个操作、被引片段 `<mark>` 高亮、超 3 行快照折叠 |
 | `tests/tabs-and-render.spec.tsx` | AC1：两个页签列结构与行数 |
+| `tests/probe.spec.ts` | 证据探针：生产构建不写 window、快照是副本（改原对象不影响）、白名单外字段不外泄、数组也复制 |
 
 ## 截图与浏览器取证
 
+截图（对证据构建跑，端口 4195）：
+
 ```bash
-npm run build
-npm run preview      # 另开一个终端，保持运行
+npm run build:evidence && npm run preview:evidence   # 另开一个终端，保持运行
 npm run shots        # Playwright 1440x1080，输出 docs/screenshots/*.png + docs/checks/screenshots-dom.json
-npm run evidence     # 真浏览器逐步操作，把期望/实测写进 docs/checks/ac*.md
+```
+
+浏览器取证要同时看两个构建：证据构建（4195）跑 52 条 AC 断言，生产构建（4196）先做「一个钩子都没有」的反向断言。
+
+```bash
+npm run build && Copy-Item dist dist-prod -Recurse -Force      # 生产构建留一份
+npm run build:evidence                                        # dist 换成证据构建
+npm run preview:evidence                                      # 4195：证据构建
+npx vite preview --outDir dist-prod --port 4196 --strictPort   # 4196：生产构建
+$env:PROD_URL="http://localhost:4196"; $env:BASE_URL="http://localhost:4195"
+npm run evidence     # 先打印 PROBE_ABSENT_IN_PRODUCTION_BUILD=true，再跑 52 条
 ```
 
 `docs/screenshots/` 下 7 张图：`gap-tab.png`、`correction-tab.png`、`resolve-dialog.png`、`no-reason-error.png`、`assign-dialog.png`、`reject-dialog.png`、`doc-search-empty.png`。其中前四张是 AC 主图，另在 `shots/` 下放了同名四张副本以对齐提案里写的 `shots/{gap-tab,correction-tab,resolve-dialog,no-reason-error}.png` 路径。每张图配套的同值 DOM 数值在 `docs/checks/screenshots-dom.json`。
 
-`docs/checks/` 下另有：`typecheck.log`、`vitest.log`、`build.log`、`screenshots.log`、`e2e-evidence.log`（原始命令输出），以及 `ac1-tabs.md`、`ac2-dismiss-reason.md`、`ac3-resolve-doc.md`、`ac4-sort-filter.md`（固定字段 `AC编号｜状态项｜期望值｜实测值｜结论｜证据文件` 的对照表）与 `e2e-raw.json`（原始数据）。
+`docs/checks/` 下另有：`npm-ci.log`、`typecheck.log`、`vitest.log`、`build.log`、`build-evidence.log`、`screenshots.log`、`e2e-evidence.log`（原始命令输出），以及 `ac1-tabs.md`、`ac2-dismiss-reason.md`、`ac3-resolve-doc.md`、`ac4-sort-filter.md`（固定字段 `AC编号｜状态项｜期望值｜实测值｜结论｜证据文件` 的对照表）与 `e2e-raw.json`（原始数据）。
 
 ## 目录结构
 
@@ -95,13 +116,14 @@ src/
     DismissDialog.tsx             不处理（原因必填，≤200 字）
     RejectReasonDialog.tsx        驳回纠错（原因必填）
   services/mock/
-    client.ts                     mock 接口层 + 调用计数 + 请求体快照 + 浏览器观测钩子
+    client.ts                     mock 接口层 + 调用计数 + 请求体快照
+    probe.ts                      证据探针：只在 evidence 构建下把快照副本写到 window.__kbProbe
     gaps.json  corrections.json  docs-search.json   种子数据
   utils/
     validators.ts                 三条必填校验的纯函数（对话框/处理器/服务端共用同一判定）
     sort-by-count.ts              次数降序 + 同次数按时间倒序 + id 升序（保证稳定）
     filter-state.ts               筛选谓词与选项推导
-tests/          7 个 vitest 文件
+tests/          8 个 vitest 文件
 scripts/        screenshot.mjs（截图）、evidence.mjs（浏览器取证）
 docs/           screenshots/（PNG）、checks/（日志与对照表）
 ```
@@ -122,12 +144,15 @@ docs/           screenshots/（PNG）、checks/（日志与对照表）
 
 **文档搜索防抖。** `ResolveDialog` 里 `SEARCH_DEBOUNCE_MS = 300`，输入「会」「会员」「会员权」三次连续变化只发 1 次请求；结果区带 `data-result-count` / `data-searched`，空态显示 `resolve-doc-empty` 并保持提交禁用。
 
+**证据采集与生产隔离。** 计数与最近一次请求体是模块级可变对象，**不**直接挂到 `window` 上。`src/services/mock/probe.ts` 的 `publishProbe` 把「计数器浅拷贝 + 白名单字段（`gap_id` / `dismiss_reason` / `linked_doc_id` / `owner_id` / `correction_id` / `reject_reason`，数组再切一份）」打包成快照写进 `window.__kbProbe`；开关是 `import.meta.env.MODE === "evidence"`，生产构建里是编译期常量 `false`，调用点被摇掉、探针模块不进包。因此默认 `npm run build` 的产物里既没有 `window.__kbProbe`，也没有旧版的 `window.__kbCalls`，不存在「长期持有模块内对象引用」的泄漏面与数据面。单测用第三个参数注入 `enabled`，源码不读 `process.env`。
+
 **纠错页签细节。** 被引原文片段按 `quotedHighlight` 切成普通/高亮两段，高亮用 `<mark>`；回答快照超过 3 行时折叠，初始折叠、点「展开全文」展开；已采纳/已驳回行不渲染任何操作按钮。
 
 ## 验收对照（AC × 证据）
 
 | AC | 要求 | 产物 | 机器证据 | 截图 |
 | --- | --- | --- | --- | --- |
+| 0 | 生产构建不暴露任何 window 钩子 | `probe.ts`、`client.ts` | `docs/checks/e2e-evidence.log` 的 `PROBE_ABSENT_IN_PRODUCTION_BUILD=true`、`tests/probe.spec.ts` | — |
 | AC1 | 两个页签各自成页、列齐全 | `index.tsx`、`GapTab.tsx`、`CorrectionTab.tsx` | `docs/checks/ac1-tabs.md`（9/9）、`tests/tabs-and-render.spec.tsx` | `gap-tab.png`、`correction-tab.png` |
 | AC2 | 不处理必填原因，未填不能提交 | `DismissDialog.tsx`、`validators.ts` | `docs/checks/ac2-dismiss-reason.md`（14/14）、`tests/no-reason-block.spec.tsx` | `no-reason-error.png` |
 | AC3 | 标记已解决必须先选关联文档 | `ResolveDialog.tsx`、`docs-search.json` | `docs/checks/ac3-resolve-doc.md`（18/18）、`tests/resolve-needs-doc.spec.tsx` | `resolve-dialog.png`、`doc-search-empty.png` |

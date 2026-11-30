@@ -3,6 +3,7 @@ import correctionsSeed from "./corrections.json";
 import docsSeed from "./docs-search.json";
 import type { Correction, CorrectionStatus, DocHit, Gap, GapStatus, Member, Paged } from "../../types";
 import { validateDismissReason, validateRejectReason, validateResolveDocs } from "../../utils/validators";
+import { PROBE_ENABLED, publishProbe, type ProbeCounters } from "./probe";
 
 /**
  * mock 接口层。真实后端未就绪（依赖 S2-WB），这里按真实形状返回 Promise + 分页壳，
@@ -11,14 +12,7 @@ import { validateDismissReason, validateRejectReason, validateResolveDocs } from
  * 计数放在模块级对象里而不是导出的 let，是为了让测试能重置又不破坏 tree-shaking。
  */
 
-export interface CallCounter {
-  dismissGap: number;
-  resolveGap: number;
-  assignGap: number;
-  searchDocs: number;
-  rejectCorrection: number;
-  adoptCorrection: number;
-}
+export type CallCounter = ProbeCounters;
 
 export const calls: CallCounter = {
   dismissGap: 0,
@@ -37,6 +31,16 @@ export const lastPayload: {
   reject: Record<string, unknown> | null;
 } = { dismiss: null, resolve: null, assign: null, reject: null };
 
+/**
+ * 生产构建里 PROBE_ENABLED 是编译期常量 false（"production" === "evidence"），
+ * 于是这里的 return 会被摇掉、对 publishProbe 的引用随之消失，整个探针模块不进包；
+ * evidence 构建里它是 true，每次写完计数都发布一次快照。
+ */
+function publishProbeIfEnabled(): void {
+  if (!PROBE_ENABLED) return;
+  publishProbe(calls, lastPayload);
+}
+
 export function resetCalls(): void {
   calls.dismissGap = 0;
   lastPayload.dismiss = null;
@@ -48,18 +52,18 @@ export function resetCalls(): void {
   calls.searchDocs = 0;
   calls.rejectCorrection = 0;
   calls.adoptCorrection = 0;
+  publishProbeIfEnabled();
 }
 
 /**
- * 只读观测钩子：把计数与最近一次请求体挂到 window 上，
- * 让 Playwright 的验收脚本能在真实浏览器里读「点了之后到底发了几次请求」，
- * 而不是只在单元测试里断言。生产行为不受影响（只是暴露引用）。
+ * 证据采集：把「计数 + 白名单请求体」的快照发布到 window.__kbProbe。
+ * 注意这里发布的是快照副本，不是模块内 calls / lastPayload 的引用；
+ * 且只有在 evidence 构建模式（vite build --mode evidence）下才生效，
+ * 默认生产构建 PROBE_ENABLED === false，本调用是空操作，window 上不会多出任何键。
+ *
+ * 模块加载时先发布一次全零快照，让验收脚本能在首次交互之前就断言「调用次数为 0」。
  */
-if (typeof window !== "undefined") {
-  const probe = window as unknown as { __kbCalls?: CallCounter; __kbLastPayload?: typeof lastPayload };
-  probe.__kbCalls = calls;
-  probe.__kbLastPayload = lastPayload;
-}
+publishProbeIfEnabled();
 
 export class MockApiError extends Error {
   code: string;
@@ -111,6 +115,7 @@ export interface AssignPayload {
 export async function dismissGap(payload: DismissPayload): Promise<{ id: string; status: GapStatus; reason: string }> {
   calls.dismissGap += 1;
   lastPayload.dismiss = { gap_id: payload.gapId, dismiss_reason: payload.reason };
+  publishProbeIfEnabled();
   const checked = validateDismissReason(payload.reason);
   if (!checked.ok) {
     throw new MockApiError("REASON_REQUIRED", checked.error);
@@ -122,6 +127,7 @@ export async function dismissGap(payload: DismissPayload): Promise<{ id: string;
 export async function resolveGap(payload: ResolvePayload): Promise<{ id: string; status: GapStatus; docIds: string[] }> {
   calls.resolveGap += 1;
   lastPayload.resolve = { gap_id: payload.gapId, linked_doc_id: payload.docIds };
+  publishProbeIfEnabled();
   const checked = validateResolveDocs(payload.docIds);
   if (!checked.ok) {
     throw new MockApiError("DOC_REQUIRED", checked.error);
@@ -132,6 +138,7 @@ export async function resolveGap(payload: ResolvePayload): Promise<{ id: string;
 export async function assignGap(payload: AssignPayload): Promise<{ id: string; ownerId: string }> {
   calls.assignGap += 1;
   lastPayload.assign = { gap_id: payload.gapId, owner_id: payload.ownerId };
+  publishProbeIfEnabled();
   if (!payload.ownerId) {
     throw new MockApiError("OWNER_REQUIRED", "请选择负责人");
   }
@@ -141,6 +148,7 @@ export async function assignGap(payload: AssignPayload): Promise<{ id: string; o
 export async function rejectCorrection(payload: { correctionId: string; reason: string }): Promise<{ id: string; status: CorrectionStatus }> {
   calls.rejectCorrection += 1;
   lastPayload.reject = { correction_id: payload.correctionId, reject_reason: payload.reason };
+  publishProbeIfEnabled();
   const checked = validateRejectReason(payload.reason);
   if (!checked.ok) {
     throw new MockApiError("REASON_REQUIRED", checked.error);
@@ -150,12 +158,14 @@ export async function rejectCorrection(payload: { correctionId: string; reason: 
 
 export async function adoptCorrection(payload: { correctionId: string; docId: string | null }): Promise<{ id: string; status: CorrectionStatus; docId: string | null }> {
   calls.adoptCorrection += 1;
+  publishProbeIfEnabled();
   return { id: payload.correctionId, status: "已采纳", docId: payload.docId };
 }
 
 /** 文档搜索：按标题/空间/类型做子串匹配，结果仍带分页壳。 */
 export async function searchDocs(query: string, page = 1, pageSize = 5): Promise<Paged<DocHit>> {
   calls.searchDocs += 1;
+  publishProbeIfEnabled();
   const q = (query ?? "").trim();
   const hit = q.length === 0 ? DOCS : DOCS.filter((doc) => [doc.title, doc.space, doc.docType].some((field) => field.indexOf(q) >= 0));
   const start = (page - 1) * pageSize;
