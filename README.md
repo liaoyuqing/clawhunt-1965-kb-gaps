@@ -73,7 +73,7 @@ npm run shots        # Playwright 1440x1080，输出 docs/screenshots/*.png + do
 npm run evidence     # 真浏览器逐步操作，把期望/实测写进 docs/checks/ac*.md
 ```
 
-`docs/screenshots/` 下 7 张图：`gap-tab.png`、`correction-tab.png`、`resolve-dialog.png`、`no-reason-error.png`、`assign-dialog.png`、`reject-dialog.png`、`doc-search-empty.png`。其中前四张是 AC 主图。每张图配套的同值 DOM 数值在 `docs/checks/screenshots-dom.json`。
+`docs/screenshots/` 下 7 张图：`gap-tab.png`、`correction-tab.png`、`resolve-dialog.png`、`no-reason-error.png`、`assign-dialog.png`、`reject-dialog.png`、`doc-search-empty.png`。其中前四张是 AC 主图，另在 `shots/` 下放了同名四张副本以对齐提案里写的 `shots/{gap-tab,correction-tab,resolve-dialog,no-reason-error}.png` 路径。每张图配套的同值 DOM 数值在 `docs/checks/screenshots-dom.json`。
 
 `docs/checks/` 下另有：`typecheck.log`、`vitest.log`、`build.log`、`screenshots.log`、`e2e-evidence.log`（原始命令输出），以及 `ac1-tabs.md`、`ac2-dismiss-reason.md`、`ac3-resolve-doc.md`、`ac4-sort-filter.md`（固定字段 `AC编号｜状态项｜期望值｜实测值｜结论｜证据文件` 的对照表）与 `e2e-raw.json`（原始数据）。
 
