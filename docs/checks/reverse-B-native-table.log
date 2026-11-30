@@ -1,0 +1,7 @@
+﻿ ❯ tests/tdesign-render.spec.tsx (6 tests | 2 failed) 776ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/tdesign-render.spec.tsx > 界面由 TDesign 组件渲染（AC1 的组件约束） > 表格是 TDesign Table：div.t-table 包着 table，且没有裸 table
+ FAIL  tests/tdesign-render.spec.tsx > 界面由 TDesign 组件渲染（AC1 的组件约束） > 行锚点挂到 TDesign 渲染出的真 <tr> 上，行顺序既读 DOM 又与排序纯函数一致
+ Test Files  1 failed | 8 passed (9)
+      Tests  2 failed | 48 passed (50)
+   Duration  29.27s (transform 8.62s, setup 3.87s, collect 149.03s, tests 14.01s, environment 10.64s, prepare 2.16s)

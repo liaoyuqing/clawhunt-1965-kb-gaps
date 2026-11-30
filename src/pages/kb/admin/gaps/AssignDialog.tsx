@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { Button, Dialog } from "tdesign-react";
 import { MEMBERS } from "../../../../services/mock/client";
 import { validateAssignOwner } from "../../../../utils/validators";
+import { FieldSelect } from "../../../../components/FieldSelect";
 
 interface AssignDialogProps {
   gapId: string;
@@ -10,48 +12,28 @@ interface AssignDialogProps {
   onConfirm: (ownerId: string) => void;
 }
 
-/** 指派：必须选一个负责人，未选时确认按钮 disabled。 */
+/** 指派：必须选一个负责人，未选时确认按钮 disabled（TDesign Dialog + Select + Button）。 */
 export function AssignDialog({ gapId, gapQuestion, onCancel, onConfirm }: AssignDialogProps) {
   const [ownerId, setOwnerId] = useState("");
   const checked = validateAssignOwner(ownerId);
+  const options = [{ label: "请选择负责人", value: "" }, ...MEMBERS.map((member) => ({ label: `${member.name}（${member.role}）`, value: member.id }))];
 
   return (
-    <div className="kb-dialog-mask" role="presentation">
-      <div className="kb-dialog" role="dialog" aria-modal="true" aria-label="指派负责人" data-testid="assign-dialog" data-gap-id={gapId}>
-        <header className="kb-dialog__head">
-          <h2 className="kb-dialog__title">指派负责人</h2>
-          <p className="kb-dialog__sub">{gapQuestion}</p>
-        </header>
-        <div className="kb-dialog__body">
-          <label className="kb-field">
-            <span className="kb-field__label">负责人（必选）</span>
-            <select
-              data-testid="assign-owner"
-              aria-label="负责人"
-              value={ownerId}
-              onChange={(event) => setOwnerId(event.target.value)}
-            >
-              <option value="">请选择负责人</option>
-              {MEMBERS.map((member) => (
-                <option key={member.id} value={member.id}>
-                  {member.name}（{member.role}）
-                </option>
-              ))}
-            </select>
-          </label>
-          {!checked.ok ? (
-            <p className="kb-field__error" data-testid="assign-error" role="alert">
-              {checked.error}
-            </p>
-          ) : null}
-        </div>
-        <footer className="kb-dialog__foot">
-          <button type="button" data-testid="assign-cancel" onClick={onCancel}>
+    <Dialog
+      visible
+      header="指派负责人"
+      width={520}
+      data-testid="assign-dialog"
+      data-gap-id={gapId}
+      onClose={onCancel}
+      footer={
+        <div className="kb-dialog__foot">
+          <Button tag="button" theme="default" variant="outline" data-testid="assign-cancel" onClick={onCancel}>
             取消
-          </button>
-          <button
-            type="button"
-            className="kb-btn kb-btn--primary"
+          </Button>
+          <Button
+            tag="button"
+            theme="primary"
             data-testid="assign-confirm"
             disabled={!checked.ok}
             onClick={() => {
@@ -60,9 +42,28 @@ export function AssignDialog({ gapId, gapQuestion, onCancel, onConfirm }: Assign
             }}
           >
             确认指派
-          </button>
-        </footer>
-      </div>
-    </div>
+          </Button>
+        </div>
+      }
+    >
+      <p className="kb-dialog__sub">{gapQuestion}</p>
+      <label className="kb-field">
+        <span className="kb-field__label">负责人（必选）</span>
+        <FieldSelect
+          testId="assign-owner"
+          ariaLabel="负责人"
+          placeholder="请选择负责人"
+          value={ownerId}
+          options={options}
+          width={320}
+          onChange={setOwnerId}
+        />
+      </label>
+      {!checked.ok ? (
+        <p className="kb-field__error" data-testid="assign-error" role="alert">
+          {checked.error}
+        </p>
+      ) : null}
+    </Dialog>
   );
 }

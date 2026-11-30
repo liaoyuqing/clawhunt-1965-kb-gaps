@@ -35,6 +35,7 @@
         ],
         "firstRowId": "gap-row-GAP-1001",
         "firstRowCountText": "37",
+        "statusTags": 9,
         "statuses": [
           "待处理",
           "已指派",
@@ -47,7 +48,11 @@
           "不处理"
         ],
         "lockedRows": 2,
-        "pendingStat": "5"
+        "pendingStat": "5",
+        "uiKit": "tdesign-react",
+        "tTable": 1,
+        "tButtons": 21,
+        "tDialogs": 0
       },
       "consoleErrors": []
     },
@@ -108,7 +113,11 @@
         ],
         "collapsible": [
           "correction-snapshot-COR-2003"
-        ]
+        ],
+        "uiKit": "tdesign-react",
+        "tTable": 1,
+        "tButtons": 7,
+        "tDialogs": 0
       },
       "consoleErrors": []
     },
@@ -125,8 +134,13 @@
           "resolve-doc-DOC-0001",
           "resolve-doc-DOC-0002"
         ],
+        "checkedTags": 2,
         "dialogSelectedCount": 2,
-        "confirmDisabled": false
+        "confirmDisabled": false,
+        "uiKit": "tdesign-react",
+        "tTable": 1,
+        "tButtons": 23,
+        "tDialogs": 1
       },
       "consoleErrors": []
     },
@@ -136,10 +150,15 @@
       "route": "/kb/admin/gaps",
       "state": {
         "dialogOpen": true,
+        "textareaIsTDesign": true,
         "reasonValue": 0,
         "countText": "0 / 200",
         "errorText": "不处理必须填写原因",
-        "confirmDisabled": true
+        "confirmDisabled": true,
+        "uiKit": "tdesign-react",
+        "tTable": 1,
+        "tButtons": 23,
+        "tDialogs": 1
       },
       "consoleErrors": []
     },
@@ -150,8 +169,13 @@
       "state": {
         "dialogOpen": true,
         "optionCount": 5,
+        "selectIsTDesign": true,
         "confirmDisabled": true,
-        "errorText": "请选择负责人"
+        "errorText": "请选择负责人",
+        "uiKit": "tdesign-react",
+        "tTable": 1,
+        "tButtons": 23,
+        "tDialogs": 1
       },
       "consoleErrors": []
     },
@@ -161,8 +185,13 @@
       "route": "/kb/admin/gaps",
       "state": {
         "dialogOpen": true,
+        "textareaIsTDesign": true,
         "confirmDisabled": true,
-        "errorText": "驳回必须填写原因"
+        "errorText": "驳回必须填写原因",
+        "uiKit": "tdesign-react",
+        "tTable": 1,
+        "tButtons": 9,
+        "tDialogs": 1
       },
       "consoleErrors": []
     },
@@ -173,7 +202,27 @@
       "state": {
         "resultCount": 0,
         "emptyVisible": true,
-        "confirmDisabled": true
+        "confirmDisabled": true,
+        "uiKit": "tdesign-react",
+        "tTable": 1,
+        "tButtons": 23,
+        "tDialogs": 1
+      },
+      "consoleErrors": []
+    },
+    {
+      "name": "filter-select",
+      "file": "docs/screenshots/filter-select.png",
+      "route": "/kb/admin/gaps",
+      "state": {
+        "popupOpen": 5,
+        "currentValue": "待处理",
+        "visibleRows": 5,
+        "allPending": true,
+        "uiKit": "tdesign-react",
+        "tTable": 1,
+        "tButtons": 16,
+        "tDialogs": 0
       },
       "consoleErrors": []
     }

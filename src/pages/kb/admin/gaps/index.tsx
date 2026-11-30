@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Tabs } from "tdesign-react";
 import type { Correction, Gap } from "../../../../types";
 import { seedCorrections, seedGaps } from "../../../../services/mock/client";
 import type { CorrectionFilter, GapFilter } from "../../../../utils/filter-state";
@@ -13,8 +14,11 @@ const EMPTY_CORRECTION_FILTER: CorrectionFilter = { status: "", category: "" };
 /**
  * 知识缺口与纠错处理页（/kb/admin/gaps）。
  *
- * 两个页签各自持一份筛选 state，互不影响：在「知识缺口」里筛成「待处理」，
- * 切到「纠错」时它的状态下拉仍是「全部状态」。
+ * 两个页签（TDesign Tabs）各自持一份筛选 state，互不影响：在「知识缺口」里筛成
+ * 「待处理」，切到「纠错」时它的状态下拉仍是「全部状态」。
+ *
+ * 页签标题里的计数既是可视信息（TDesign 支持在 label 里放任意节点），
+ * 也是证据锚点（data-testid=tab-gap-count / tab-correction-count）。
  */
 export function KbGapsPage() {
   const [tab, setTab] = useState<TabKey>("gap");
@@ -24,7 +28,7 @@ export function KbGapsPage() {
   const [correctionFilter, setCorrectionFilter] = useState<CorrectionFilter>(EMPTY_CORRECTION_FILTER);
 
   return (
-    <main className="kb-page" data-testid="kb-gaps-page" data-active-tab={tab} data-route="/kb/admin/gaps">
+    <main className="kb-page" data-testid="kb-gaps-page" data-active-tab={tab} data-route="/kb/admin/gaps" data-ui-kit="tdesign-react">
       <header className="kb-page__head">
         <div>
           <p className="kb-page__crumb">知识库管理 / 运营工具</p>
@@ -45,45 +49,46 @@ export function KbGapsPage() {
         </dl>
       </header>
 
-      <div className="kb-tabs" role="tablist" aria-label="知识缺口与纠错">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "gap"}
-          className={tab === "gap" ? "kb-tabs__item is-active" : "kb-tabs__item"}
-          data-testid="tab-gap"
-          onClick={() => setTab("gap")}
+      <Tabs
+        className="kb-tabs"
+        value={tab}
+        onChange={(key) => setTab(String(key) as TabKey)}
+        theme="card"
+        size="large"
+        data-testid="kb-tabs"
+      >
+        <Tabs.TabPanel
+          value="gap"
+          label={
+            <span data-testid="tab-gap">
+              知识缺口
+              <span className="kb-tabs__count" data-testid="tab-gap-count">
+                {gaps.length}
+              </span>
+            </span>
+          }
         >
-          知识缺口
-          <span className="kb-tabs__count" data-testid="tab-gap-count">
-            {gaps.length}
-          </span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "correction"}
-          className={tab === "correction" ? "kb-tabs__item is-active" : "kb-tabs__item"}
-          data-testid="tab-correction"
-          onClick={() => setTab("correction")}
+          <GapTab gaps={gaps} onChange={setGaps} filter={gapFilter} onFilterChange={setGapFilter} />
+        </Tabs.TabPanel>
+        <Tabs.TabPanel
+          value="correction"
+          label={
+            <span data-testid="tab-correction">
+              纠错
+              <span className="kb-tabs__count" data-testid="tab-correction-count">
+                {corrections.length}
+              </span>
+            </span>
+          }
         >
-          纠错
-          <span className="kb-tabs__count" data-testid="tab-correction-count">
-            {corrections.length}
-          </span>
-        </button>
-      </div>
-
-      {tab === "gap" ? (
-        <GapTab gaps={gaps} onChange={setGaps} filter={gapFilter} onFilterChange={setGapFilter} />
-      ) : (
-        <CorrectionTab
-          corrections={corrections}
-          onChange={setCorrections}
-          filter={correctionFilter}
-          onFilterChange={setCorrectionFilter}
-        />
-      )}
+          <CorrectionTab
+            corrections={corrections}
+            onChange={setCorrections}
+            filter={correctionFilter}
+            onFilterChange={setCorrectionFilter}
+          />
+        </Tabs.TabPanel>
+      </Tabs>
     </main>
   );
 }

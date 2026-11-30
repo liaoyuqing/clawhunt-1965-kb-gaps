@@ -63,6 +63,25 @@ const forceClick = (page, testid) =>
     if (el) el.click();
   }, testid);
 
+/**
+ * TDesign Select 不是原生 <select>（DOM 是只读 input + 浮层 li 列表），
+ * page.selectOption 对它无效。这里走真人路径：点输入框展开浮层 → 点文本匹配的选项，
+ * 再等外层容器的 data-value 变成目标值。找不到控件/选项直接抛错（让证据红，不静默跳过）。
+ */
+async function pickTDesignSelect(page, wrapperTestId, optionLabel) {
+  const control = `[data-testid="${wrapperTestId}"] .t-input__inner`;
+  await page.waitForSelector(control, { timeout: 10000 });
+  await page.click(control);
+  const option = page.locator(".t-select-option", { hasText: optionLabel }).first();
+  await option.waitFor({ state: "visible", timeout: 10000 });
+  await option.click();
+  await page.waitForFunction(
+    (arg) => document.querySelector(`[data-testid="${arg.id}"]`)?.getAttribute("data-value") === arg.label,
+    { id: wrapperTestId, label: optionLabel },
+    { timeout: 10000 },
+  );
+}
+
 // ============ 0：生产构建不挂任何 window 钩子（反向断言） ============
 {
   if (!PROD_URL) {
@@ -87,6 +106,31 @@ const forceClick = (page, testid) =>
     console.log(`PROD_PROBE window.__kbProbe=${seen.probe} window.__kbCalls=${seen.legacyCalls} __kb* keys=[${seen.kbKeys.join(",")}] rows=${seen.rows}`);
     await page.close();
   }
+}
+
+// ============ 0b：界面确实跑在 TDesign 组件上（反向断言：没有原生控件残留） ============
+{
+  const { page, consoleErrors } = await open();
+  await page.waitForSelector('[data-testid="gap-table"] .t-table table', { timeout: 20000 });
+  const kit = await page.evaluate(() => ({
+    uiKit: document.querySelector("[data-ui-kit]")?.getAttribute("data-ui-kit") ?? null,
+    tTabs: document.querySelectorAll(".t-tabs").length,
+    // TDesign Table 的类名挂在包裹 div 上（div.t-table），内层 table 的类是 t-table--layout-*
+    tTable: document.querySelectorAll("div.t-table > .t-table__content > table").length,
+    tButton: document.querySelectorAll("button.t-button").length,
+    tSelect: document.querySelectorAll(".t-select").length,
+    tTag: document.querySelectorAll(".t-tag").length,
+    nativeSelect: document.querySelectorAll("select").length,
+    nativeDialogMask: document.querySelectorAll(".kb-dialog-mask").length,
+  }));
+  const ok = kit.uiKit === "tdesign-react" && kit.tTabs >= 1 && kit.tTable >= 1 && kit.tButton >= 3 && kit.tSelect >= 2 && kit.nativeSelect === 0;
+  if (!ok) allPass = false;
+  raw.uiKit = { ...kit, ok, consoleErrors };
+  console.log("TDESIGN_UIKIT=" + ok);
+  console.log(
+    `TDESIGN_DOM data-ui-kit=${kit.uiKit} .t-tabs=${kit.tTabs} div.t-table>table=${kit.tTable} button.t-button=${kit.tButton} .t-select=${kit.tSelect} .t-tag=${kit.tTag} 原生select=${kit.nativeSelect} 旧弹窗遮罩=${kit.nativeDialogMask}`,
+  );
+  await page.close();
 }
 
 // ============ AC1：两个页签 ============
@@ -275,7 +319,7 @@ const forceClick = (page, testid) =>
   acRows.ac4.push(row("AC4", "完整次数序列", "37,31,26,26,22,15,12,9,8", sort.counts.join(",")));
 
   const beforeFilter = await page.evaluate(() => Number(document.querySelector('[data-testid="gap-panel"]')?.getAttribute("data-visible-count")));
-  await page.selectOption('[data-testid="filter-status-gap"]', "待处理");
+  await pickTDesignSelect(page, "filter-status-gap", "待处理");
   await page.waitForTimeout(150);
   const filtered = await page.evaluate(() => {
     const rows = [...document.querySelectorAll('[data-testid^="gap-row-"]')];
@@ -296,7 +340,7 @@ const forceClick = (page, testid) =>
   await page.click('[data-testid="tab-correction"]');
   await page.waitForSelector('[data-testid="correction-table"]', { timeout: 10000 });
   const independent = await page.evaluate(() => ({
-    correctionStatus: document.querySelector('[data-testid="filter-status-correction"]')?.value,
+    correctionStatus: document.querySelector('[data-testid="filter-status-correction"]')?.getAttribute("data-value"),
     correctionVisible: Number(document.querySelector('[data-testid="correction-panel"]')?.getAttribute("data-visible-count")),
   }));
   acRows.ac4.push(row("AC4", "切到纠错页签后其状态筛选值（互不影响）", "", independent.correctionStatus));

@@ -5,6 +5,12 @@
  * 每张图同时把当时从真实 DOM 读到的数值写进 docs/checks/screenshots-dom.json，
  * 供 evidence.mjs 与人工复核对齐（图里的数 = JSON 里的数 = 测试里的数）。
  *
+ * 界面已换成 TDesign React（Tabs / Table / Select / Button / Dialog / Input / Textarea /
+ * Tag / CheckTag），因此截图脚本额外记录两条「组件确实是 TDesign」的现场事实：
+ *   uiKit  = main[data-ui-kit] 的值（应为 tdesign-react）
+ *   tTable = 表体是不是 TDesign 的 table.t-table（而不是原生 table）
+ * 下拉改成「点开浮层再点选项」，因为 TDesign Select 不是原生 <select>，selectOption 不适用。
+ *
  * 前置：npm run build && npm run preview（预览端口 4195）
  * 用法：npm run shots
  */
@@ -30,6 +36,19 @@ const routeOf = (url) => {
     return url;
   }
 };
+
+/** TDesign Select：点开浮层（真人也是点输入框），再点文本匹配的选项。 */
+async function pickTDesignSelect(page, wrapperTestId, optionLabel) {
+  await page.click(`[data-testid="${wrapperTestId}"] .t-input__inner`);
+  const option = page.locator(".t-select-option", { hasText: optionLabel }).first();
+  await option.waitFor({ state: "visible", timeout: 10000 });
+  await option.click();
+  await page.waitForFunction(
+    (arg) => document.querySelector(`[data-testid="${arg.id}"]`)?.getAttribute("data-value") === arg.label,
+    { id: wrapperTestId, label: optionLabel },
+    { timeout: 10000 },
+  );
+}
 
 const evidence = { panelRoute: ROUTE, viewport, deviceScaleFactor, shots: [] };
 
@@ -57,11 +76,21 @@ function push(name, file, page, state, consoleErrors) {
   evidence.shots.push({ name, file, route: routeOf(page.url()), state, consoleErrors });
 }
 
+/** 每张图都记录当前页面的 UI 工具链现场事实。 */
+const kitOf = (page) =>
+  page.evaluate(() => ({
+    uiKit: document.querySelector("[data-ui-kit]")?.getAttribute("data-ui-kit") ?? null,
+    // TDesign Table 的类名挂在包裹 div 上（div.t-table），内层 table 的类是 t-table--layout-*
+    tTable: document.querySelectorAll("div.t-table > .t-table__content > table").length,
+    tButtons: document.querySelectorAll("button.t-button").length,
+    tDialogs: document.querySelectorAll(".t-dialog").length,
+  }));
+
 // ---------- 1) AC1 知识缺口页签 ----------
 {
   const { page, consoleErrors } = await newPage();
   await page.goto(BASE_URL + ROUTE, { waitUntil: "networkidle" });
-  await page.waitForSelector('[data-testid="gap-table"]', { timeout: 20000 });
+  await page.waitForSelector('[data-testid="gap-table"] .t-table table', { timeout: 20000 });
   await page.waitForTimeout(200);
   const file = await shot(page, "gap-tab");
   const state = await page.evaluate(() => {
@@ -74,13 +103,15 @@ function push(name, file, page, state, consoleErrors) {
       counts: rows.map((row) => Number(row.getAttribute("data-count"))),
       firstRowId: rows[0]?.getAttribute("data-testid"),
       firstRowCountText: (document.querySelector('[data-testid="gap-count-GAP-1001"]')?.textContent ?? "").trim(),
+      statusTags: document.querySelectorAll('[data-testid^="gap-status-"] .t-tag').length,
       statuses: rows.map((row) => row.getAttribute("data-status")),
       lockedRows: rows.filter((row) => row.getAttribute("data-locked") === "true").length,
       pendingStat: (document.querySelector('[data-testid="stat-gap-pending"]')?.textContent ?? "").trim(),
     };
   });
-  push("gap-tab", file, page, state, consoleErrors);
-  console.log("SHOT gap-tab rows=" + state.rowCount + " counts=" + state.counts.join(",") + " first=" + state.firstRowId);
+  const kit = await kitOf(page);
+  push("gap-tab", file, page, { ...state, ...kit }, consoleErrors);
+  console.log("SHOT gap-tab rows=" + state.rowCount + " counts=" + state.counts.join(",") + " first=" + state.firstRowId + " uiKit=" + kit.uiKit + " statusTags=" + state.statusTags);
   await page.close();
 }
 
@@ -90,7 +121,7 @@ function push(name, file, page, state, consoleErrors) {
   await page.goto(BASE_URL + ROUTE, { waitUntil: "networkidle" });
   await page.waitForSelector('[data-testid="tab-correction"]', { timeout: 20000 });
   await page.click('[data-testid="tab-correction"]');
-  await page.waitForSelector('[data-testid="correction-table"]', { timeout: 20000 });
+  await page.waitForSelector('[data-testid="correction-table"] .t-table table', { timeout: 20000 });
   await page.waitForTimeout(200);
   const file = await shot(page, "correction-tab");
   const state = await page.evaluate(() => {
@@ -112,8 +143,9 @@ function push(name, file, page, state, consoleErrors) {
         .map((node) => node.getAttribute("data-testid")),
     };
   });
-  push("correction-tab", file, page, state, consoleErrors);
-  console.log("SHOT correction-tab rows=" + state.rowCount + " marks=" + state.marks.map((m) => m.text).join("|"));
+  const kit = await kitOf(page);
+  push("correction-tab", file, page, { ...state, ...kit }, consoleErrors);
+  console.log("SHOT correction-tab rows=" + state.rowCount + " marks=" + state.marks.map((m) => m.text).join("|") + " uiKit=" + kit.uiKit);
   await page.close();
 }
 
@@ -136,7 +168,7 @@ function push(name, file, page, state, consoleErrors) {
   const file = await shot(page, "resolve-dialog");
   const state = await page.evaluate(() => {
     const results = document.querySelector('[data-testid="resolve-doc-results"]');
-    const selectedButtons = [...document.querySelectorAll('[data-testid^="resolve-doc-DOC-"]')].filter(
+    const selectedTags = [...document.querySelectorAll('[data-testid^="resolve-doc-DOC-"]')].filter(
       (node) => node.getAttribute("data-selected") === "true",
     );
     return {
@@ -144,13 +176,15 @@ function push(name, file, page, state, consoleErrors) {
       searched: results?.getAttribute("data-searched"),
       resultCount: Number(results?.getAttribute("data-result-count") ?? -1),
       selectedText: (document.querySelector('[data-testid="resolve-selected"]')?.textContent ?? "").trim(),
-      selectedCount: selectedButtons.map((node) => node.getAttribute("data-testid")),
+      selectedCount: selectedTags.map((node) => node.getAttribute("data-testid")),
+      checkedTags: document.querySelectorAll(".t-tag--check.t-tag--checked").length,
       dialogSelectedCount: Number(document.querySelector('[data-testid="resolve-dialog"]')?.getAttribute("data-selected-count") ?? -1),
       confirmDisabled: document.querySelector('[data-testid="resolve-confirm"]')?.disabled,
     };
   });
-  push("resolve-dialog", file, page, state, consoleErrors);
-  console.log("SHOT resolve-dialog results=" + state.resultCount + " selected=" + state.selectedCount.length + " confirmDisabled=" + state.confirmDisabled);
+  const kit = await kitOf(page);
+  push("resolve-dialog", file, page, { ...state, ...kit }, consoleErrors);
+  console.log("SHOT resolve-dialog results=" + state.resultCount + " selected=" + state.selectedCount.length + " confirmedTags=" + state.checkedTags + " confirmDisabled=" + state.confirmDisabled);
   await page.close();
 }
 
@@ -165,17 +199,19 @@ function push(name, file, page, state, consoleErrors) {
   const file = await shot(page, "no-reason-error");
   const state = await page.evaluate(() => ({
     dialogOpen: document.querySelector('[data-testid="dismiss-dialog"]') !== null,
+    textareaIsTDesign: document.querySelector('[data-testid="dismiss-reason"]')?.classList.contains("t-textarea__inner") ?? false,
     reasonValue: (document.querySelector('[data-testid="dismiss-reason"]')?.value ?? "").length,
     countText: (document.querySelector('[data-testid="dismiss-count"]')?.textContent ?? "").trim(),
     errorText: (document.querySelector('[data-testid="dismiss-error"]')?.textContent ?? "").trim(),
     confirmDisabled: document.querySelector('[data-testid="dismiss-confirm"]')?.disabled,
   }));
-  push("no-reason-error", file, page, state, consoleErrors);
-  console.log("SHOT no-reason-error confirmDisabled=" + state.confirmDisabled + " error=" + state.errorText);
+  const kit = await kitOf(page);
+  push("no-reason-error", file, page, { ...state, ...kit }, consoleErrors);
+  console.log("SHOT no-reason-error confirmDisabled=" + state.confirmDisabled + " error=" + state.errorText + " tdesignTextarea=" + state.textareaIsTDesign);
   await page.close();
 }
 
-// ---------- 5) 补充：指派弹窗 ----------
+// ---------- 5) 补充：指派弹窗（TDesign Select + Dialog） ----------
 {
   const { page, consoleErrors } = await newPage();
   await page.goto(BASE_URL + ROUTE, { waitUntil: "networkidle" });
@@ -186,12 +222,14 @@ function push(name, file, page, state, consoleErrors) {
   const file = await shot(page, "assign-dialog");
   const state = await page.evaluate(() => ({
     dialogOpen: document.querySelector('[data-testid="assign-dialog"]') !== null,
-    optionCount: document.querySelectorAll('[data-testid="assign-owner"] option').length,
+    optionCount: Number(document.querySelector('[data-testid="assign-owner"]')?.getAttribute("data-option-count") ?? -1),
+    selectIsTDesign: document.querySelector('[data-testid="assign-owner"] .t-select') !== null,
     confirmDisabled: document.querySelector('[data-testid="assign-confirm"]')?.disabled,
     errorText: (document.querySelector('[data-testid="assign-error"]')?.textContent ?? "").trim(),
   }));
-  push("assign-dialog", file, page, state, consoleErrors);
-  console.log("SHOT assign-dialog options=" + state.optionCount + " confirmDisabled=" + state.confirmDisabled);
+  const kit = await kitOf(page);
+  push("assign-dialog", file, page, { ...state, ...kit }, consoleErrors);
+  console.log("SHOT assign-dialog options=" + state.optionCount + " tdesignSelect=" + state.selectIsTDesign + " confirmDisabled=" + state.confirmDisabled);
   await page.close();
 }
 
@@ -207,11 +245,13 @@ function push(name, file, page, state, consoleErrors) {
   const file = await shot(page, "reject-dialog");
   const state = await page.evaluate(() => ({
     dialogOpen: document.querySelector('[data-testid="reject-dialog"]') !== null,
+    textareaIsTDesign: document.querySelector('[data-testid="reject-reason"]')?.classList.contains("t-textarea__inner") ?? false,
     confirmDisabled: document.querySelector('[data-testid="reject-confirm"]')?.disabled,
     errorText: (document.querySelector('[data-testid="reject-error"]')?.textContent ?? "").trim(),
   }));
-  push("reject-dialog", file, page, state, consoleErrors);
-  console.log("SHOT reject-dialog confirmDisabled=" + state.confirmDisabled);
+  const kit = await kitOf(page);
+  push("reject-dialog", file, page, { ...state, ...kit }, consoleErrors);
+  console.log("SHOT reject-dialog confirmDisabled=" + state.confirmDisabled + " tdesignTextarea=" + state.textareaIsTDesign);
   await page.close();
 }
 
@@ -235,8 +275,34 @@ function push(name, file, page, state, consoleErrors) {
     emptyVisible: document.querySelector('[data-testid="resolve-doc-empty"]') !== null,
     confirmDisabled: document.querySelector('[data-testid="resolve-confirm"]')?.disabled,
   }));
-  push("doc-search-empty", file, page, state, consoleErrors);
+  const kit = await kitOf(page);
+  push("doc-search-empty", file, page, { ...state, ...kit }, consoleErrors);
   console.log("SHOT doc-search-empty resultCount=" + state.resultCount + " confirmDisabled=" + state.confirmDisabled);
+  await page.close();
+}
+
+// ---------- 8) 补充：筛选下拉浮层（证明 Select 是 TDesign 组件） ----------
+{
+  const { page, consoleErrors } = await newPage();
+  await page.goto(BASE_URL + ROUTE, { waitUntil: "networkidle" });
+  await page.waitForSelector('[data-testid="filter-status-gap"] .t-input__inner', { timeout: 20000 });
+  await pickTDesignSelect(page, "filter-status-gap", "待处理");
+  await page.click('[data-testid="filter-status-gap"] .t-input__inner');
+  const popup = page.locator(".t-select__list").first();
+  await popup.waitFor({ state: "visible", timeout: 10000 });
+  await page.waitForTimeout(150);
+  const file = await shot(page, "filter-select");
+  const state = await page.evaluate(() => ({
+    popupOpen: document.querySelectorAll(".t-select__list .t-select-option").length,
+    currentValue: document.querySelector('[data-testid="filter-status-gap"]')?.getAttribute("data-value"),
+    visibleRows: document.querySelectorAll('[data-testid^="gap-row-"]').length,
+    allPending: [...document.querySelectorAll('[data-testid^="gap-row-"]')].every(
+      (node) => node.getAttribute("data-status") === "待处理",
+    ),
+  }));
+  const kit = await kitOf(page);
+  push("filter-select", file, page, { ...state, ...kit }, consoleErrors);
+  console.log("SHOT filter-select options=" + state.popupOpen + " value=" + state.currentValue + " rows=" + state.visibleRows);
   await page.close();
 }
 

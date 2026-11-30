@@ -6,7 +6,7 @@
   },
   "deviceScaleFactor": 2,
   "browserVersion": "159.0.8154.6",
-  "at": "2026-11-30T03:34:18.063Z",
+  "at": "2026-11-30T20:55:40.999Z",
   "prodProbe": {
     "url": "http://localhost:4196",
     "checked": true,
@@ -141,5 +141,17 @@
       },
       "consoleErrors": []
     }
+  },
+  "uiKit": {
+    "uiKit": "tdesign-react",
+    "tTabs": 1,
+    "tTable": 1,
+    "tButton": 21,
+    "tSelect": 2,
+    "tTag": 9,
+    "nativeSelect": 0,
+    "nativeDialogMask": 0,
+    "ok": true,
+    "consoleErrors": []
   }
 }

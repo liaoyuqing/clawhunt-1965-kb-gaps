@@ -1,0 +1,9 @@
+﻿ ❯ tests/tdesign-render.spec.tsx (6 tests | 1 failed) 1404ms
+ ❯ tests/no-reason-block.spec.tsx (6 tests | 2 failed) 4392ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/no-reason-block.spec.tsx > AC2 不处理：原因必填（三层拦截） > 空原因：确认按钮 disabled，且强行点击后 mock 调用次数仍为 0
+ FAIL  tests/no-reason-block.spec.tsx > AC2 不处理：原因必填（三层拦截） > 只填空白字符（含全角空格）：仍视为空，按钮 disabled 且调用 0
+ FAIL  tests/tdesign-render.spec.tsx > 界面由 TDesign 组件渲染（AC1 的组件约束） > 按钮是真 <button class="t-button">：disabled 落在原生属性上，不是靠 CSS 变灰
+ Test Files  2 failed | 8 passed (10)
+      Tests  3 failed | 48 passed (51)
+   Duration  29.58s (transform 8.76s, setup 3.64s, collect 172.65s, tests 18.33s, environment 10.53s, prepare 1.82s)

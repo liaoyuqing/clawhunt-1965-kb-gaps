@@ -1,0 +1,13 @@
+﻿ ❯ tests/filter-state.spec.tsx (7 tests | 4 failed) 787ms
+ ❯ tests/assign-owner.spec.tsx (6 tests | 1 failed) 745ms
+ ❯ tests/tdesign-render.spec.tsx (6 tests | 1 failed) 940ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/assign-owner.spec.tsx > 指派负责人：未选不可提交，选中后 status 与负责人同步 > 选中负责人后提交：调用 1 次，行状态变已指派且负责人显示姓名
+ FAIL  tests/filter-state.spec.tsx > 筛选：按状态/类别，且两页签互相独立 > UI：选状态后可见行数减少，且剩余行状态全为该值
+ FAIL  tests/filter-state.spec.tsx > 筛选：按状态/类别，且两页签互相独立 > 两页签筛选互不影响：缺口筛成「待处理」后切到纠错，纠错仍是全部
+ FAIL  tests/filter-state.spec.tsx > 筛选：按状态/类别，且两页签互相独立 > 纠错页签按状态筛选：待处理条数与纯函数一致
+ FAIL  tests/filter-state.spec.tsx > 筛选：按状态/类别，且两页签互相独立 > 清除筛选：重置回全部
+ FAIL  tests/tdesign-render.spec.tsx > 界面由 TDesign 组件渲染（AC1 的组件约束） > 筛选下拉是 TDesign Select：容器内有 .t-select，页面上没有原生 select
+ Test Files  3 failed | 6 passed (9)
+      Tests  6 failed | 44 passed (50)
+   Duration  29.35s (transform 9.03s, setup 3.16s, collect 154.87s, tests 10.90s, environment 10.15s, prepare 1.72s)

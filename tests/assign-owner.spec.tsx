@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { KbGapsPage } from "../src/pages/kb/admin/gaps";
 import { MockApiError, assignGap, calls, lastPayload, resetCalls, seedGaps } from "../src/services/mock/client";
 import { validateAssignOwner } from "../src/utils/validators";
+import { pickSelectOption, selectValue } from "./tdesign-helpers";
 
 describe("指派负责人：未选不可提交，选中后 status 与负责人同步", () => {
   beforeEach(() => resetCalls());
@@ -21,7 +22,8 @@ describe("指派负责人：未选不可提交，选中后 status 与负责人�
   it("选中负责人后提交：调用 1 次，行状态变已指派且负责人显示姓名", async () => {
     render(<KbGapsPage />);
     fireEvent.click(screen.getByTestId("gap-assign-GAP-1001"));
-    fireEvent.change(screen.getByTestId("assign-owner"), { target: { value: "M-247" } });
+    await pickSelectOption("assign-owner", "陆知行（场地运营）");
+    expect(selectValue("assign-owner")).toBe("M-247");
     const confirm = screen.getByTestId("assign-confirm") as HTMLButtonElement;
     await waitFor(() => expect(confirm.disabled).toBe(false));
     fireEvent.click(confirm);

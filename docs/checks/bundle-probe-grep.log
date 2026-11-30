@@ -1,0 +1,4 @@
+﻿$ Select-String -Pattern "__kbProbe|__kbCalls|__kbLastPayload"  dist-prod\assets\*.js  vs  dist\assets\*.js
+PROD_JS=index-BGVE-h6K.js PROD_HITS=0 PROD_SIZE=714116
+EVID_JS=index-B28p-Or4.js EVID_HITS=1 EVID_SIZE=715184
+SIZE_DELTA_KB=1.04
