@@ -1,0 +1,140 @@
+# 知识缺口与纠错处理页（/kb/admin/gaps）
+
+会员空间运营后台的「知识缺口与纠错处理」页。左侧「知识缺口」页签收集用户反复问、但知识库答不好的问题；右侧「纠错」页签处理用户对已有回答的纠正。两个页签各自带状态/类别筛选，缺口列表默认按提问次数从高到低排。
+
+接口是 mock，但返回形状与真实后端一致（`Promise` + 分页壳 `{ items, total, page, pageSize }` + 业务错误码 `REASON_REQUIRED` / `DOC_REQUIRED` / `OWNER_REQUIRED`），后续把 `src/services/mock/client.ts` 换成真实请求即可，页面与测试不用改。
+
+## 环境要求
+
+| 项 | 版本 |
+| --- | --- |
+| Node.js | 20 LTS 及以上（本次实测 v26.13.1） |
+| npm | 10 及以上（本次实测 11.20.0） |
+| 浏览器（仅截图/取证脚本用） | Playwright 自带 Chromium |
+
+依赖只用 React 18 + React Router 7，无 UI 框架依赖，样式是手写 CSS（`src/styles/gaps.css`），因此 `npm install` 之后不需要额外下载字体或图标。
+
+## 安装与本地运行
+
+```bash
+npm install
+npm run dev        # 开发服务器，端口 5195
+# 打开 http://localhost:5195/kb/admin/gaps
+```
+
+生产构建与本地预览（截图和取证脚本都对着预览端口跑）：
+
+```bash
+npm run build      # tsc --noEmit && vite build，产物在 dist/
+npm run preview    # 预览服务器，端口 4195
+```
+
+`npm run build` 成功时的末行输出形如：
+
+```
+dist/index.html                   0.42 kB │ gzip:  0.31 kB
+dist/assets/index-*.css           7.36 kB │ gzip:  2.08 kB
+dist/assets/index-*.js          210.59 kB │ gzip: 68.33 kB
+✓ built in 1.12s
+```
+
+## 测试
+
+```bash
+npm test           # vitest run，单元 + 组件测试
+npm run typecheck  # 只跑 tsc --noEmit
+```
+
+7 个测试文件、36 条用例，全部通过时的末行：
+
+```
+ Test Files  7 passed (7)
+      Tests  36 passed (36)
+```
+
+### 测试文件与覆盖点
+
+| 文件 | 覆盖 |
+| --- | --- |
+| `tests/no-reason-block.spec.tsx` | AC2：空原因/全空白 disabled、强行点击后调用次数为 0、填 1 字后同路径调用 1 次、200 字上限截断、纯函数与服务端闸门 |
+| `tests/resolve-needs-doc.spec.tsx` | AC3：未选文档 disabled 且调用 0、搜「会员」有结果、300ms 防抖只发 1 次、多选 payload 长度、搜不到空态且禁用、服务端 DOC_REQUIRED |
+| `tests/assign-owner.spec.tsx` | 指派：未选负责人不可提交、选中后状态与负责人同步、终态行无操作按钮、OWNER_REQUIRED |
+| `tests/sort-by-count.spec.tsx` | 排序：纯函数降序、同次数按最近提问时间倒序、渲染层 DOM 顺序严格不增 |
+| `tests/filter-state.spec.tsx` | 筛选：状态/类别、两页签互不影响、清除筛选 |
+| `tests/correction-adopt-reject.spec.tsx` | 纠错：采纳、驳回原因必填、终态行 0 个操作、被引片段 `<mark>` 高亮、超 3 行快照折叠 |
+| `tests/tabs-and-render.spec.tsx` | AC1：两个页签列结构与行数 |
+
+## 截图与浏览器取证
+
+```bash
+npm run build
+npm run preview      # 另开一个终端，保持运行
+npm run shots        # Playwright 1440x1080，输出 docs/screenshots/*.png + docs/checks/screenshots-dom.json
+npm run evidence     # 真浏览器逐步操作，把期望/实测写进 docs/checks/ac*.md
+```
+
+`docs/screenshots/` 下 7 张图：`gap-tab.png`、`correction-tab.png`、`resolve-dialog.png`、`no-reason-error.png`、`assign-dialog.png`、`reject-dialog.png`、`doc-search-empty.png`。其中前四张是 AC 主图。每张图配套的同值 DOM 数值在 `docs/checks/screenshots-dom.json`。
+
+`docs/checks/` 下另有：`typecheck.log`、`vitest.log`、`build.log`、`screenshots.log`、`e2e-evidence.log`（原始命令输出），以及 `ac1-tabs.md`、`ac2-dismiss-reason.md`、`ac3-resolve-doc.md`、`ac4-sort-filter.md`（固定字段 `AC编号｜状态项｜期望值｜实测值｜结论｜证据文件` 的对照表）与 `e2e-raw.json`（原始数据）。
+
+## 目录结构
+
+```
+src/
+  types.ts                        领域类型（Gap / Correction / DocHit / Member / Paged）
+  App.tsx                         路由：/kb/admin/gaps
+  main.tsx                        ReactDOM 挂载
+  styles/gaps.css                 全部样式
+  pages/kb/admin/gaps/
+    index.tsx                     页面壳：两个页签 + 各自筛选状态
+    GapTab.tsx                    知识缺口页签（表格、三操作入口、终态锁定）
+    CorrectionTab.tsx             纠错页签（快照折叠、被引片段高亮、采纳/驳回）
+    Filters.tsx                   状态/类别筛选（按 scope 复用）
+    AssignDialog.tsx              指派负责人
+    ResolveDialog.tsx             标记已解决（文档搜索 + 多选，300ms 防抖）
+    DismissDialog.tsx             不处理（原因必填，≤200 字）
+    RejectReasonDialog.tsx        驳回纠错（原因必填）
+  services/mock/
+    client.ts                     mock 接口层 + 调用计数 + 请求体快照 + 浏览器观测钩子
+    gaps.json  corrections.json  docs-search.json   种子数据
+  utils/
+    validators.ts                 三条必填校验的纯函数（对话框/处理器/服务端共用同一判定）
+    sort-by-count.ts              次数降序 + 同次数按时间倒序 + id 升序（保证稳定）
+    filter-state.ts               筛选谓词与选项推导
+tests/          7 个 vitest 文件
+scripts/        screenshot.mjs（截图）、evidence.mjs（浏览器取证）
+docs/           screenshots/（PNG）、checks/（日志与对照表）
+```
+
+## 关键实现说明
+
+**必填校验的三层拦截。** AC2「不处理必须填原因」与 AC3「标记已解决必须先选文档」都不是只把按钮变灰：
+
+1. 按钮 `disabled`——校验不通过时不可点；
+2. 提交处理器第一行 `if (!checked.ok) return;`——按钮被程序化触发也不会走提交；
+3. mock client 的前置断言——`dismissGap` 收到空原因抛 `REASON_REQUIRED`，`resolveGap` 收到空 `docIds` 抛 `DOC_REQUIRED`。
+
+三层调用的是同一份 `src/utils/validators.ts`，不会出现「按钮说不能提交、处理器却放行」的裂缝。计数 `calls.dismissGap` / `calls.resolveGap` 在**校验之前**自增，因此测试与浏览器取证能区分「请求压根没发出（0 次）」和「发出了但被服务端拒绝（1 次 + 抛错）」。
+
+**排序。** `sortByCountDesc` 先比次数降序，次数相等再比最近提问时间倒序，最后按 id 升序兜底；最后一级保证相等元素的顺序稳定，不会随引擎实现漂移。表格行的 `data-count` 让测试直接读真实 DOM 顺序断言「严格不增」，而不是只断言数组。
+
+**筛选。** 两个页签各持一份 `{ status, category }` state，在缺口页签筛成「待处理」后切到纠错，纠错的状态下拉仍是「全部状态」。空串代表「全部」，不是「筛出空状态」。
+
+**文档搜索防抖。** `ResolveDialog` 里 `SEARCH_DEBOUNCE_MS = 300`，输入「会」「会员」「会员权」三次连续变化只发 1 次请求；结果区带 `data-result-count` / `data-searched`，空态显示 `resolve-doc-empty` 并保持提交禁用。
+
+**纠错页签细节。** 被引原文片段按 `quotedHighlight` 切成普通/高亮两段，高亮用 `<mark>`；回答快照超过 3 行时折叠，初始折叠、点「展开全文」展开；已采纳/已驳回行不渲染任何操作按钮。
+
+## 验收对照（AC × 证据）
+
+| AC | 要求 | 产物 | 机器证据 | 截图 |
+| --- | --- | --- | --- | --- |
+| AC1 | 两个页签各自成页、列齐全 | `index.tsx`、`GapTab.tsx`、`CorrectionTab.tsx` | `docs/checks/ac1-tabs.md`（9/9）、`tests/tabs-and-render.spec.tsx` | `gap-tab.png`、`correction-tab.png` |
+| AC2 | 不处理必填原因，未填不能提交 | `DismissDialog.tsx`、`validators.ts` | `docs/checks/ac2-dismiss-reason.md`（14/14）、`tests/no-reason-block.spec.tsx` | `no-reason-error.png` |
+| AC3 | 标记已解决必须先选关联文档 | `ResolveDialog.tsx`、`docs-search.json` | `docs/checks/ac3-resolve-doc.md`（18/18）、`tests/resolve-needs-doc.spec.tsx` | `resolve-dialog.png`、`doc-search-empty.png` |
+| AC4 | 按次数排序、按状态/类别筛选 | `sort-by-count.ts`、`filter-state.ts`、`Filters.tsx` | `docs/checks/ac4-sort-filter.md`（11/11）、`tests/sort-by-count.spec.tsx`、`tests/filter-state.spec.tsx` | `gap-tab.png` |
+
+## 已知限制
+
+- 接口是纯前端 mock（内存数组 + Promise），没有真实后端；分页壳与错误码按真实约定留好，接后端时替换 `src/services/mock/client.ts` 即可。
+- 未录制操作视频。本批次的取证方式是「Playwright 真浏览器逐步操作 + 期望/实测对照表 + 截图 + DOM 数值」，没有录屏；如果验收要求视频，需要额外做，这里如实说明。
+- 大数据量下的虚拟滚动未做：种子数据 9 条缺口 / 6 条纠错，表格直接渲染全部行。若单页上千行需要再加虚拟列表。

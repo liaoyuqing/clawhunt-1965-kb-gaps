@@ -1,0 +1,8 @@
+# typecheck.log
+# run at 2026-11-30 10:32:28 +08:00
+# cwd C:\\tmp\\v1965
+# host: Windows 11, Node v26.13.1, npm 11.20.0
+
+$ npx tsc --noEmit
+
+EXIT=0

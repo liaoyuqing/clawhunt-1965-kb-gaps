@@ -1,0 +1,27 @@
+# vitest.log
+# run at 2026-11-30 10:32:47 +08:00
+# cwd C:\\tmp\\v1965
+# host: Windows 11, Node v26.13.1, npm 11.20.0
+
+$ npx vitest run
+
+ RUN  v3.2.7 C:/tmp/v1965
+
+ ✓ tests/sort-by-count.spec.tsx (4 tests) 102ms
+ ✓ tests/tabs-and-render.spec.tsx (2 tests) 193ms
+ ✓ tests/assign-owner.spec.tsx (6 tests) 325ms
+ ✓ tests/filter-state.spec.tsx (5 tests) 344ms
+ ✓ tests/correction-adopt-reject.spec.tsx (7 tests) 524ms
+ ✓ tests/resolve-needs-doc.spec.tsx (6 tests) 1729ms
+   ✓ AC3 标记已解决：必须先选关联文档 > 文档选择器能搜出结果：搜「会员」命中 ≥1（实测多条）  385ms
+   ✓ AC3 标记已解决：必须先选关联文档 > 防抖：连续快速输入只发 1 次搜索请求（300ms 合并）  367ms
+   ✓ AC3 标记已解决：必须先选关联文档 > 多选：已选数随点击增长，提交 payload 的 linked_doc_id 长度 === 选中数  424ms
+   ✓ AC3 标记已解决：必须先选关联文档 > 搜不到：显示空态且提交仍被禁用（反例必须红）  387ms
+ ✓ tests/no-reason-block.spec.tsx (6 tests) 3543ms
+   ✓ AC2 不处理：原因必填（三层拦截） > 长度边界：200 字放行、201 字被 maxLength 截断到 200（输入控件硬上限）  3196ms
+
+ Test Files  7 passed (7)
+      Tests  36 passed (36)
+   Start at  10:32:32
+   Duration  12.66s (transform 739ms, setup 4.95s, collect 2.88s, tests 6.76s, environment 16.04s, prepare 1.99s)
+EXIT=0

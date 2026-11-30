@@ -1,0 +1,181 @@
+{
+  "panelRoute": "/kb/admin/gaps",
+  "viewport": {
+    "width": 1440,
+    "height": 1080
+  },
+  "deviceScaleFactor": 2,
+  "shots": [
+    {
+      "name": "gap-tab",
+      "file": "docs/screenshots/gap-tab.png",
+      "route": "/kb/admin/gaps",
+      "state": {
+        "activeTab": "gap",
+        "headColumns": [
+          "问题",
+          "示例提问",
+          "次数",
+          "最近提问时间",
+          "状态",
+          "负责人",
+          "操作"
+        ],
+        "rowCount": 9,
+        "counts": [
+          37,
+          31,
+          26,
+          26,
+          22,
+          15,
+          12,
+          9,
+          8
+        ],
+        "firstRowId": "gap-row-GAP-1001",
+        "firstRowCountText": "37",
+        "statuses": [
+          "待处理",
+          "已指派",
+          "待处理",
+          "待处理",
+          "待处理",
+          "待处理",
+          "已指派",
+          "已解决",
+          "不处理"
+        ],
+        "lockedRows": 2,
+        "pendingStat": "5"
+      },
+      "consoleErrors": []
+    },
+    {
+      "name": "correction-tab",
+      "file": "docs/screenshots/correction-tab.png",
+      "route": "/kb/admin/gaps",
+      "state": {
+        "activeTab": "correction",
+        "headColumns": [
+          "回答快照",
+          "被引原文片段",
+          "纠错内容",
+          "状态",
+          "操作"
+        ],
+        "rowCount": 6,
+        "statuses": [
+          "待处理",
+          "待处理",
+          "待处理",
+          "已采纳",
+          "已采纳",
+          "已驳回"
+        ],
+        "lockedRows": 3,
+        "marks": [
+          {
+            "testid": "correction-mark-COR-2001",
+            "text": "15 个工作日",
+            "tag": "MARK"
+          },
+          {
+            "testid": "correction-mark-COR-2002",
+            "text": "3 个工作日内完成初审",
+            "tag": "MARK"
+          },
+          {
+            "testid": "correction-mark-COR-2003",
+            "text": "提前 5 个工作日报备",
+            "tag": "MARK"
+          },
+          {
+            "testid": "correction-mark-COR-2004",
+            "text": "20 小时",
+            "tag": "MARK"
+          },
+          {
+            "testid": "correction-mark-COR-2005",
+            "text": "变更决议与备案回执",
+            "tag": "MARK"
+          },
+          {
+            "testid": "correction-mark-COR-2006",
+            "text": "确认单签署月份",
+            "tag": "MARK"
+          }
+        ],
+        "collapsible": [
+          "correction-snapshot-COR-2003"
+        ]
+      },
+      "consoleErrors": []
+    },
+    {
+      "name": "resolve-dialog",
+      "file": "docs/screenshots/resolve-dialog.png",
+      "route": "/kb/admin/gaps",
+      "state": {
+        "dialogOpen": true,
+        "searched": "true",
+        "resultCount": 3,
+        "selectedText": "已选 2 篇",
+        "selectedCount": [
+          "resolve-doc-DOC-0001",
+          "resolve-doc-DOC-0002"
+        ],
+        "dialogSelectedCount": 2,
+        "confirmDisabled": false
+      },
+      "consoleErrors": []
+    },
+    {
+      "name": "no-reason-error",
+      "file": "docs/screenshots/no-reason-error.png",
+      "route": "/kb/admin/gaps",
+      "state": {
+        "dialogOpen": true,
+        "reasonValue": 0,
+        "countText": "0 / 200",
+        "errorText": "不处理必须填写原因",
+        "confirmDisabled": true
+      },
+      "consoleErrors": []
+    },
+    {
+      "name": "assign-dialog",
+      "file": "docs/screenshots/assign-dialog.png",
+      "route": "/kb/admin/gaps",
+      "state": {
+        "dialogOpen": true,
+        "optionCount": 5,
+        "confirmDisabled": true,
+        "errorText": "请选择负责人"
+      },
+      "consoleErrors": []
+    },
+    {
+      "name": "reject-dialog",
+      "file": "docs/screenshots/reject-dialog.png",
+      "route": "/kb/admin/gaps",
+      "state": {
+        "dialogOpen": true,
+        "confirmDisabled": true,
+        "errorText": "驳回必须填写原因"
+      },
+      "consoleErrors": []
+    },
+    {
+      "name": "doc-search-empty",
+      "file": "docs/screenshots/doc-search-empty.png",
+      "route": "/kb/admin/gaps",
+      "state": {
+        "resultCount": 0,
+        "emptyVisible": true,
+        "confirmDisabled": true
+      },
+      "consoleErrors": []
+    }
+  ]
+}

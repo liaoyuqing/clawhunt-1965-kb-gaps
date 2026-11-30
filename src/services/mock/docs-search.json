@@ -1,0 +1,44 @@
+[
+  {
+    "id": "DOC-0001",
+    "title": "会员权益手册 v3",
+    "space": "会员运营",
+    "docType": "手册",
+    "updatedAt": "2026-11-12"
+  },
+  {
+    "id": "DOC-0002",
+    "title": "会员等级与预约规则",
+    "space": "会员运营",
+    "docType": "规则",
+    "updatedAt": "2026-11-08"
+  },
+  {
+    "id": "DOC-0003",
+    "title": "企业入驻 SOP",
+    "space": "招商与入驻",
+    "docType": "流程",
+    "updatedAt": "2026-11-20"
+  },
+  {
+    "id": "DOC-0004",
+    "title": "费用结算口径说明",
+    "space": "财务共享",
+    "docType": "口径",
+    "updatedAt": "2026-10-30"
+  },
+  {
+    "id": "DOC-0005",
+    "title": "场地活动报备指引",
+    "space": "场地运营",
+    "docType": "指引",
+    "updatedAt": "2026-11-05"
+  },
+  {
+    "id": "DOC-0006",
+    "title": "会员企业名录与联系人维护办法",
+    "space": "会员运营",
+    "docType": "办法",
+    "updatedAt": "2026-11-15"
+  }
+]

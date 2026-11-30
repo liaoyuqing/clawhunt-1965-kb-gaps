@@ -1,0 +1,74 @@
+[
+  {
+    "id": "COR-2001",
+    "category": "费用结算",
+    "answerSnapshot": "押金一般在退租后 7 个工作日内退回原支付账户，如遇节假日顺延。若使用对公转账支付，退款需扣除银行手续费。",
+    "quotedSnippet": "会员手册第 4 章第 2 节：押金退还自退租确认之日起 15 个工作日内完成。",
+    "quotedHighlight": "15 个工作日",
+    "correction": "回答里写的 7 个工作日与手册口径不一致，应为 15 个工作日；手续费由平台承担，不应从押金里扣。",
+    "status": "待处理",
+    "submittedAt": "2026-11-29 10:12",
+    "rejectReason": null,
+    "linkedDocId": null
+  },
+  {
+    "id": "COR-2002",
+    "category": "入驻流程",
+    "answerSnapshot": "企业入驻需要提交营业执照、法人身份证明、场地使用证明三项材料，审核周期为 5 个工作日。",
+    "quotedSnippet": "入驻 SOP 第 2 节：材料齐全后 3 个工作日内完成初审，5 个工作日内完成终审。",
+    "quotedHighlight": "3 个工作日内完成初审",
+    "correction": "回答漏了初审 3 个工作日的节点，容易让会员以为 5 天就能全部办完。",
+    "status": "待处理",
+    "submittedAt": "2026-11-28 15:36",
+    "rejectReason": null,
+    "linkedDocId": null
+  },
+  {
+    "id": "COR-2003",
+    "category": "活动运营",
+    "answerSnapshot": "会员企业自办活动使用公共区域音响的规则如下：\n1. 需提前 3 天在会员空间小程序提交场地预约；\n2. 投影与音响由场地提供，话筒自备；\n3. 使用时间为工作日 9:00-18:00；\n4. 超时按每小时 200 元计费。",
+    "quotedSnippet": "场地活动报备指引：公共区域设备使用需提前 5 个工作日报备，并由运营方确认。",
+    "quotedHighlight": "提前 5 个工作日报备",
+    "correction": "提前量写错，应为 5 个工作日，且需要运营方确认后才能使用。",
+    "status": "待处理",
+    "submittedAt": "2026-11-27 09:48",
+    "rejectReason": null,
+    "linkedDocId": null
+  },
+  {
+    "id": "COR-2004",
+    "category": "会员权益",
+    "answerSnapshot": "金卡会员每季度可免费使用会议室 20 小时，超出部分按 8 折计费。",
+    "quotedSnippet": "会员权益手册 v3：金卡会员每季度免费会议室时长 20 小时，超出按门市价 8 折结算。",
+    "quotedHighlight": "20 小时",
+    "correction": "回答与手册一致，但未说明时长按季度清零、不结转，属于补充而非纠错。",
+    "status": "已采纳",
+    "submittedAt": "2026-11-20 11:05",
+    "rejectReason": null,
+    "linkedDocId": "DOC-0001"
+  },
+  {
+    "id": "COR-2005",
+    "category": "入驻流程",
+    "answerSnapshot": "会员企业变更法人只需在小程序提交新营业执照照片即可。",
+    "quotedSnippet": "入驻 SOP 第 4 节：法人变更需提交新执照、变更决议与备案回执三项。",
+    "quotedHighlight": "变更决议与备案回执",
+    "correction": "回答遗漏两项材料，按此办理会被退回。",
+    "status": "已采纳",
+    "submittedAt": "2026-11-18 16:20",
+    "rejectReason": null,
+    "linkedDocId": "DOC-0003"
+  },
+  {
+    "id": "COR-2006",
+    "category": "费用结算",
+    "answerSnapshot": "跨月场地费用一律按使用当月开票。",
+    "quotedSnippet": "费用结算口径：跨月使用以确认单签署月份为准开票。",
+    "quotedHighlight": "确认单签署月份",
+    "correction": "回答与口径不一致，应以确认单签署月份为准。",
+    "status": "已驳回",
+    "submittedAt": "2026-11-19 14:02",
+    "rejectReason": "与已生效的口径文档重复，且纠错正文未给出差异点，退回补充",
+    "linkedDocId": null
+  }
+]

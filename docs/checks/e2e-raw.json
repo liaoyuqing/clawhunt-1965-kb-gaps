@@ -1,0 +1,135 @@
+{
+  "route": "/kb/admin/gaps",
+  "viewport": {
+    "width": 1440,
+    "height": 1080
+  },
+  "deviceScaleFactor": 2,
+  "browserVersion": "159.0.8154.6",
+  "at": "2026-11-30T02:33:16.323Z",
+  "scenarios": {
+    "ac1": {
+      "gap": {
+        "activeTab": "gap",
+        "columns": 7,
+        "rowCount": 9
+      },
+      "corr": {
+        "activeTab": "correction",
+        "columns": 5,
+        "rowCount": 6,
+        "marks": 6,
+        "collapsible": 1
+      },
+      "consoleErrors": []
+    },
+    "ac2": {
+      "initial": {
+        "disabled": true,
+        "error": "不处理必须填写原因"
+      },
+      "calls0": {
+        "dismissGap": 0,
+        "resolveGap": 0,
+        "assignGap": 0,
+        "searchDocs": 0,
+        "rejectCorrection": 0,
+        "adoptCorrection": 0
+      },
+      "afterForce": {
+        "dismissGap": 0,
+        "resolveGap": 0,
+        "assignGap": 0,
+        "searchDocs": 0,
+        "rejectCorrection": 0,
+        "adoptCorrection": 0
+      },
+      "blank": {
+        "disabled": true,
+        "len": 6
+      },
+      "filled": {
+        "disabled": false,
+        "count": "12/200"
+      },
+      "calls1": {
+        "dismissGap": 1,
+        "resolveGap": 0,
+        "assignGap": 0,
+        "searchDocs": 0,
+        "rejectCorrection": 0,
+        "adoptCorrection": 0
+      },
+      "payload": {
+        "dismiss": {
+          "gap_id": "GAP-1001",
+          "dismiss_reason": "会员按单处理，不入知识库"
+        },
+        "resolve": null,
+        "assign": null,
+        "reject": null
+      },
+      "statusText": "不处理",
+      "consoleErrors": []
+    },
+    "ac3": {
+      "initial": {
+        "disabled": true,
+        "searched": "false",
+        "selected": "已选 0 篇"
+      },
+      "search": {
+        "resultCount": 3,
+        "titles": [
+          "会员权益手册 v3",
+          "会员等级与预约规则",
+          "会员企业名录与联系人维护办法"
+        ]
+      },
+      "picked": {
+        "selectedText": "已选 2 篇",
+        "selectedCount": 2,
+        "disabled": false
+      },
+      "docIds": [
+        "DOC-0001",
+        "DOC-0002"
+      ],
+      "empty": {
+        "resultCount": 0,
+        "emptyVisible": true,
+        "disabled": true
+      },
+      "consoleErrors": []
+    },
+    "ac4": {
+      "sort": {
+        "counts": [
+          37,
+          31,
+          26,
+          26,
+          22,
+          15,
+          12,
+          9,
+          8
+        ],
+        "nonIncreasing": true,
+        "firstId": "gap-row-GAP-1001",
+        "firstCount": 37
+      },
+      "beforeFilter": 9,
+      "filtered": {
+        "visible": 5,
+        "allPending": true,
+        "nonIncreasing": true
+      },
+      "independent": {
+        "correctionStatus": "",
+        "correctionVisible": 6
+      },
+      "consoleErrors": []
+    }
+  }
+}

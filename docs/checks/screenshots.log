@@ -1,0 +1,15 @@
+# screenshots.log
+# run at 2026-11-30 10:33:13 +08:00
+# cwd C:\\tmp\\v1965
+# host: Windows 11, Node v26.13.1, npm 11.20.0
+
+$ node scripts/screenshot.mjs
+SHOT gap-tab rows=9 counts=37,31,26,26,22,15,12,9,8 first=gap-row-GAP-1001
+SHOT correction-tab rows=6 marks=15 个工作日|3 个工作日内完成初审|提前 5 个工作日报备|20 小时|变更决议与备案回执|确认单签署月份
+SHOT resolve-dialog results=3 selected=2 confirmDisabled=false
+SHOT no-reason-error confirmDisabled=true error=不处理必须填写原因
+SHOT assign-dialog options=5 confirmDisabled=true
+SHOT reject-dialog confirmDisabled=true
+SHOT doc-search-empty resultCount=0 confirmDisabled=true
+WROTE 7 PNG into docs/screenshots; dom evidence -> docs/checks/screenshots-dom.json
+EXIT=0
